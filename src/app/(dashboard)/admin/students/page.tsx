@@ -10,10 +10,14 @@ import {
 } from "@/components/ui/table"
 import Link from "next/link"
 import { Plus } from "lucide-react"
+import { requireRole } from "@/lib/access"
+import { Page } from "@/components/page"
+import { Person } from "@/components/person"
 
 export const dynamic = 'force-dynamic'
 
 export default async function StudentsPage() {
+  await requireRole("ADMIN")
   const students = await prisma.student.findMany({
     include: {
       user: true,
@@ -27,21 +31,19 @@ export default async function StudentsPage() {
   })
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Students</h1>
-          <p className="text-gray-600">Manage all students</p>
-        </div>
-        <Link href="/admin/students/new">
-          <Button>
-            <Plus className="mr-2 h-4 w-4" />
-            Add Student
-          </Button>
-        </Link>
-      </div>
-
-      <div className="rounded-md border">
+    <Page
+      title="Students"
+      description={`${students.length} on the roll`}
+      actions={
+        <Button asChild variant="accent">
+          <Link href="/admin/students/new">
+            <Plus />
+            Add student
+          </Link>
+        </Button>
+      }
+    >
+      <div>
         <Table>
           <TableHeader>
             <TableRow>
@@ -55,33 +57,33 @@ export default async function StudentsPage() {
           <TableBody>
             {students.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center text-gray-500">
+                <TableCell colSpan={5} className="text-center text-muted-foreground">
                   No students found
                 </TableCell>
               </TableRow>
             ) : (
               students.map((student) => (
                 <TableRow key={student.id}>
-                  <TableCell className="font-medium">
-                    {student.user.name}
-                  </TableCell>
-                  <TableCell>{student.user.email}</TableCell>
-                  <TableCell>{student.class?.name || "Not Assigned"}</TableCell>
                   <TableCell>
-                    {student.parent?.user.name || "Not Assigned"}
+                    <Person name={student.user.name} phoneDetail={student.user.email} />
+                  </TableCell>
+                  <TableCell className="max-sm:hidden">{student.user.email}</TableCell>
+                  <TableCell>{student.class?.name || "No class yet"}</TableCell>
+                  <TableCell>
+                    {student.parent?.user.name || "No parent linked"}
                   </TableCell>
                   <TableCell>
                     <div className="flex gap-2">
-                      <Link href={`/admin/students/${student.id}`}>
-                        <Button variant="outline" size="sm">
+                      <Button asChild variant="outline" size="sm">
+                        <Link href={`/admin/students/${student.id}`}>
                           View
-                        </Button>
-                      </Link>
-                      <Link href={`/admin/students/${student.id}/edit`}>
-                        <Button variant="outline" size="sm">
+                        </Link>
+                      </Button>
+                      <Button asChild variant="outline" size="sm">
+                        <Link href={`/admin/students/${student.id}/edit`}>
                           Edit
-                        </Button>
-                      </Link>
+                        </Link>
+                      </Button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -90,7 +92,7 @@ export default async function StudentsPage() {
           </TableBody>
         </Table>
       </div>
-    </div>
+    </Page>
   )
 }
 

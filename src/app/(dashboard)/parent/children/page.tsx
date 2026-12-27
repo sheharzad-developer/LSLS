@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/table"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import { Page } from "@/components/page"
 
 export default async function ParentChildrenPage() {
   const session = await getServerSession(authOptions)
@@ -42,25 +43,18 @@ export default async function ParentChildrenPage() {
   })
 
   if (!parent) {
-    return (
-      <div>
-        <h1 className="text-3xl font-bold">My Children</h1>
-        <p className="text-gray-600">Parent record not found</p>
-      </div>
-    )
+    return <Page title="My children" description="Parent record not found" />
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">My Children</h1>
-        <p className="text-gray-600">View information about your children</p>
-      </div>
-
+    <Page
+      title="My children"
+      description={`${parent.students.length} at the school`}
+    >
       {parent.students.length === 0 ? (
         <Card>
           <CardContent className="pt-6">
-            <p className="text-center text-gray-500">
+            <p className="text-center text-muted-foreground">
               No children assigned to your account.
             </p>
           </CardContent>
@@ -77,40 +71,36 @@ export default async function ParentChildrenPage() {
             return (
               <Card key={student.id}>
                 <CardHeader>
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
                       <CardTitle>{student.user.name}</CardTitle>
-                      <p className="text-sm text-gray-600 mt-1">
+                      <p className="text-sm text-muted-foreground mt-1">
                         {student.class?.name || "No Class"} • {student.user.email}
                       </p>
                     </div>
                     <div className="flex gap-2">
-                      <Link href={`/parent/children/${student.id}/attendance`}>
-                        <Button variant="outline" size="sm">
-                          View Attendance
-                        </Button>
-                      </Link>
-                      <Link href={`/parent/children/${student.id}/results`}>
-                        <Button variant="outline" size="sm">
-                          View Results
-                        </Button>
-                      </Link>
+                      <Button asChild variant="outline" size="sm">
+                        <Link href="/parent/attendance">
+                          View attendance
+                        </Link>
+                      </Button>
+                      <Button asChild variant="outline" size="sm">
+                        <Link href="/parent/results">
+                          View results
+                        </Link>
+                      </Button>
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid gap-4 md:grid-cols-3">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <p className="text-sm text-gray-600">Attendance Rate</p>
+                      <p className="text-sm text-muted-foreground">Present, last {totalAttendance} records</p>
                       <p className="text-2xl font-bold">{attendanceRate}%</p>
                     </div>
                     <div>
-                      <p className="text-sm text-gray-600">Recent Results</p>
+                      <p className="text-sm text-muted-foreground">Recent results</p>
                       <p className="text-2xl font-bold">{student.results.length}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-600">Total Attendance Records</p>
-                      <p className="text-2xl font-bold">{totalAttendance}</p>
                     </div>
                   </div>
                 </CardContent>
@@ -119,7 +109,7 @@ export default async function ParentChildrenPage() {
           })}
         </div>
       )}
-    </div>
+    </Page>
   )
 }
 

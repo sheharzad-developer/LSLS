@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
+import { PUBLIC_USER } from "@/lib/access"
+import { emailField, findUserByEmail } from "@/lib/accounts"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
@@ -7,7 +9,7 @@ import { z } from "zod"
 
 const createTeacherSchema = z.object({
   name: z.string().min(1),
-  email: z.string().email(),
+  email: emailField,
   password: z.string().min(6),
 })
 
@@ -20,7 +22,7 @@ export async function GET(request: NextRequest) {
 
     const teachers = await prisma.teacher.findMany({
       include: {
-        user: true,
+        user: { select: PUBLIC_USER },
         classes: {
           include: {
             class: true,
@@ -48,6 +50,10 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json()
     const data = createTeacherSchema.parse(body)
+
+    if (await findUserByEmail(data.email)) {
+      return NextResponse.json({ error: "An account with this email already exists" }, { status: 400 })
+    }
 
     const hashedPassword = await bcrypt.hash(data.password, 10)
 

@@ -10,10 +10,13 @@ import {
 } from "@/components/ui/table"
 import Link from "next/link"
 import { Plus } from "lucide-react"
+import { requireRole } from "@/lib/access"
+import { Page } from "@/components/page"
 
 export const dynamic = 'force-dynamic'
 
 export default async function ClassesPage() {
+  await requireRole("ADMIN")
   const classes = await prisma.class.findMany({
     include: {
       students: true,
@@ -23,21 +26,19 @@ export default async function ClassesPage() {
   })
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Classes</h1>
-          <p className="text-gray-600">Manage all classes</p>
-        </div>
-        <Link href="/admin/classes/new">
-          <Button>
-            <Plus className="mr-2 h-4 w-4" />
-            Create Class
-          </Button>
-        </Link>
-      </div>
-
-      <div className="rounded-md border">
+    <Page
+      title="Classes"
+      description={`${classes.length} classes`}
+      actions={
+        <Button asChild variant="accent">
+          <Link href="/admin/classes/new">
+            <Plus />
+            Create class
+          </Link>
+        </Button>
+      }
+    >
+      <div>
         <Table>
           <TableHeader>
             <TableRow>
@@ -51,29 +52,29 @@ export default async function ClassesPage() {
           <TableBody>
             {classes.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center text-gray-500">
+                <TableCell colSpan={5} className="text-center text-muted-foreground">
                   No classes found
                 </TableCell>
               </TableRow>
             ) : (
               classes.map((classItem) => (
                 <TableRow key={classItem.id}>
-                  <TableCell className="font-medium">{classItem.name}</TableCell>
-                  <TableCell>{classItem.students.length}</TableCell>
-                  <TableCell>{classItem.teachers.length}</TableCell>
-                  <TableCell>{classItem.subjects.length}</TableCell>
+                  <TableCell className="font-display text-lg font-semibold">{classItem.name}</TableCell>
+                  <TableCell label="Students">{classItem.students.length}</TableCell>
+                  <TableCell label="Teachers">{classItem.teachers.length}</TableCell>
+                  <TableCell label="Subjects">{classItem.subjects.length}</TableCell>
                   <TableCell>
                     <div className="flex gap-2">
-                      <Link href={`/admin/classes/${classItem.id}`}>
-                        <Button variant="outline" size="sm">
+                      <Button asChild variant="outline" size="sm">
+                        <Link href={`/admin/classes/${classItem.id}`}>
                           View
-                        </Button>
-                      </Link>
-                      <Link href={`/admin/classes/${classItem.id}/edit`}>
-                        <Button variant="outline" size="sm">
+                        </Link>
+                      </Button>
+                      <Button asChild variant="outline" size="sm">
+                        <Link href={`/admin/classes/${classItem.id}/edit`}>
                           Edit
-                        </Button>
-                      </Link>
+                        </Link>
+                      </Button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -82,7 +83,7 @@ export default async function ClassesPage() {
           </TableBody>
         </Table>
       </div>
-    </div>
+    </Page>
   )
 }
 

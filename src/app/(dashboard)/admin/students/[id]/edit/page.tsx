@@ -14,7 +14,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
+import { ParentFields } from "@/components/admin/parent-fields"
+import { Page } from "@/components/page"
 
 export default function EditStudentPage() {
   const router = useRouter()
@@ -29,6 +30,7 @@ export default function EditStudentPage() {
     password: "",
     confirmPassword: "",
     classNumber: "",
+    parentEmail: "",
     parentName: "",
   })
 
@@ -45,7 +47,6 @@ export default function EditStudentPage() {
           const studentData = await studentRes.json()
           // Extract class number from class name (e.g., "Class 5" -> "5")
           const classNumber = studentData.class?.name?.replace("Class ", "") || ""
-          const parentName = studentData.parent?.user?.name || ""
           
           setFormData({
             name: studentData.user?.name || "",
@@ -53,7 +54,8 @@ export default function EditStudentPage() {
             password: "",
             confirmPassword: "",
             classNumber: classNumber,
-            parentName: parentName,
+            parentEmail: studentData.parent?.user?.email || "",
+            parentName: "",
           })
         } else {
           setError("Failed to load student data")
@@ -96,8 +98,8 @@ export default function EditStudentPage() {
         updateData.password = formData.password
       }
 
-      // Include class number and parent name
       updateData.classNumber = formData.classNumber || null
+      updateData.parentEmail = formData.parentEmail || null
       updateData.parentName = formData.parentName || null
 
       const response = await fetch(`/api/students/${studentId}`, {
@@ -138,52 +140,36 @@ export default function EditStudentPage() {
 
   if (loadingData) {
     return (
-      <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <Link href="/admin/students">
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-          </Link>
-          <div>
-            <h1 className="text-3xl font-bold">Edit Student</h1>
-            <p className="text-gray-600">Loading student data...</p>
-          </div>
-        </div>
-      </div>
+      <Page
+        title="Edit student"
+        description="Loading student data..."
+        back={{ href: "/admin/students", label: "Students" }}
+      />
     )
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Link href={`/admin/students/${studentId}`}>
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-3xl font-bold">Edit Student</h1>
-          <p className="text-gray-600">Update student information</p>
-        </div>
-      </div>
-
+    <Page
+      title="Edit student"
+      description="Update student information"
+      back={{ href: `/admin/students/${studentId}`, label: "Student" }}
+    >
       <Card>
         <CardHeader>
-          <CardTitle>Student Information</CardTitle>
+          <CardTitle>Student information</CardTitle>
           <CardDescription>Update the student's details below</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="p-3 text-sm text-red-600 bg-red-50 rounded-md">
+              <div className="p-3 text-sm rounded-lg bg-destructive/10 font-medium text-destructive">
                 {error}
               </div>
             )}
 
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="name">Full Name *</Label>
+                <Label htmlFor="name">Full name *</Label>
                 <Input
                   id="name"
                   type="text"
@@ -213,7 +199,7 @@ export default function EditStudentPage() {
 
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="password">New Password (leave blank to keep current)</Label>
+                <Label htmlFor="password">New password (leave blank to keep current)</Label>
                 <Input
                   id="password"
                   type="password"
@@ -223,11 +209,11 @@ export default function EditStudentPage() {
                   }
                   minLength={6}
                 />
-                <p className="text-xs text-gray-500">Must be at least 6 characters if provided</p>
+                <p className="text-xs text-muted-foreground">Must be at least 6 characters if provided</p>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                <Label htmlFor="confirmPassword">Confirm new password</Label>
                 <Input
                   id="confirmPassword"
                   type="password"
@@ -248,7 +234,7 @@ export default function EditStudentPage() {
                     setFormData({ ...formData, classNumber: value || "" })
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="classNumber">
                     <SelectValue placeholder="Select a class (optional)" />
                   </SelectTrigger>
                   <SelectContent>
@@ -261,34 +247,26 @@ export default function EditStudentPage() {
                 </Select>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="parentName">Parent Name</Label>
-                <Input
-                  id="parentName"
-                  type="text"
-                  placeholder="Enter parent name (optional)"
-                  value={formData.parentName}
-                  onChange={(e) =>
-                    setFormData({ ...formData, parentName: e.target.value })
-                  }
-                />
-              </div>
+              <ParentFields
+                value={formData}
+                onChange={(parent) => setFormData({ ...formData, ...parent })}
+              />
             </div>
 
             <div className="flex gap-4 pt-4">
               <Button type="submit" disabled={loading}>
-                {loading ? "Updating..." : "Update Student"}
+                {loading ? "Updating..." : "Update student"}
               </Button>
-              <Link href={`/admin/students/${studentId}`}>
-                <Button type="button" variant="outline">
+              <Button asChild type="button" variant="outline">
+                <Link href={`/admin/students/${studentId}`}>
                   Cancel
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </div>
           </form>
         </CardContent>
       </Card>
-    </div>
+    </Page>
   )
 }
 

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
+import { PUBLIC_USER } from "@/lib/access"
+import { emailField, findUserByEmail } from "@/lib/accounts"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
@@ -7,7 +9,7 @@ import { z } from "zod"
 
 const updateTeacherSchema = z.object({
   name: z.string().min(1).optional(),
-  email: z.string().email().optional(),
+  email: emailField.optional(),
   password: z.string().min(6).optional(),
   classIds: z.array(z.string()).optional(),
 })
@@ -26,7 +28,7 @@ export async function GET(
     const teacher = await prisma.teacher.findUnique({
       where: { id },
       include: {
-        user: true,
+        user: { select: PUBLIC_USER },
         classes: {
           include: {
             class: true,
@@ -69,11 +71,16 @@ export async function PUT(
 
     const teacher = await prisma.teacher.findUnique({
       where: { id },
-      include: { user: true },
+      include: { user: { select: PUBLIC_USER } },
     })
 
     if (!teacher) {
       return NextResponse.json({ error: "Teacher not found" }, { status: 404 })
+    }
+
+    const owner = data.email ? await findUserByEmail(data.email) : null
+    if (owner && owner.id !== teacher.userId) {
+      return NextResponse.json({ error: "An account with this email already exists" }, { status: 400 })
     }
 
     const updateData: any = {}
@@ -109,7 +116,7 @@ export async function PUT(
     updatedTeacher = await prisma.teacher.findUnique({
       where: { id },
       include: {
-        user: true,
+        user: { select: PUBLIC_USER },
         classes: {
           include: {
             class: true,

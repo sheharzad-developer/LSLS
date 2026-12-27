@@ -26,7 +26,7 @@ A complete School Management System built with Next.js 16, TypeScript, Prisma, P
 
 ## Prerequisites
 
-- Node.js 18+ 
+- Node.js 20.9 or newer
 - PostgreSQL database
 - npm or yarn
 
@@ -77,25 +77,11 @@ npm run db:push
 npm run db:migrate
 ```
 
-5. **Create a seed admin user** (optional):
-   You can create an admin user directly in the database or use Prisma Studio:
+5. **Create the first admin**:
 ```bash
-npm run db:studio
+npm run admin:create
 ```
-
-   Or create via SQL:
-```sql
-INSERT INTO "User" (id, name, email, password, role, "createdAt", "updatedAt")
-VALUES (
-  'admin-id',
-  'Admin User',
-  'admin@example.com',
-  '$2a$10$hashedpassword', -- Use bcrypt to hash your password
-  'ADMIN',
-  NOW(),
-  NOW()
-);
-```
+   It asks for a name, email and password. The sign-up page cannot make admin accounts, or anyone could make themselves one. For a live site, run the command with that site's `DATABASE_URL`.
 
 6. **Run the development server**:
 ```bash
@@ -189,9 +175,13 @@ The system includes the following main models:
 ## Role-Based Access
 
 - **ADMIN**: Full access to all features
-- **TEACHER**: Can view classes, mark attendance, manage results
+- **TEACHER**: Can view and mark attendance for students in the classes they teach
 - **STUDENT**: Can view own attendance, results, and profile
-- **PARENT**: Can view children's attendance and results
+- **PARENT**: Can view their own children's attendance and results
+
+The rules for who may see which student are in `src/lib/access.ts`. Any new API route that returns student data should use `studentsVisibleTo`, and `PUBLIC_USER` instead of `user: true` so password hashes are never sent.
+
+Students are linked to a parent by email, never by name, because two parents can share a name. When adding a student creates a new parent account, nobody knows its password. Set one on the Credentials page before the parent signs in.
 
 ## Development
 
@@ -205,7 +195,7 @@ The system includes the following main models:
 - Make sure to change `NEXTAUTH_SECRET` in production
 - Use strong passwords for admin accounts
 - The system uses bcrypt for password hashing
-- All API routes are protected by role-based middleware
+- The middleware protects pages only. API routes check access themselves
 
 ## License
 

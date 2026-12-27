@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server"
+import { emailField, findUserByEmail } from "@/lib/accounts"
 import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
 import { z } from "zod"
 
 const signupSchema = z.object({
   name: z.string().min(1, "Name is required"),
-  email: z.string().email("Invalid email address"),
+  email: emailField,
   password: z.string().min(6, "Password must be at least 6 characters"),
-  role: z.enum(["ADMIN", "TEACHER", "STUDENT", "PARENT"]),
+  // Admin accounts are only made on the server, with "npm run admin:create".
+  role: z.enum(["TEACHER", "STUDENT", "PARENT"]),
 })
 
 export async function POST(request: NextRequest) {
@@ -15,13 +17,10 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const data = signupSchema.parse(body)
 
-    // Normalize email to lowercase and trim
-    const normalizedEmail = data.email.trim().toLowerCase()
+    const normalizedEmail = data.email
 
     // Check if user already exists
-    const existingUser = await prisma.user.findUnique({
-      where: { email: normalizedEmail },
-    })
+    const existingUser = await findUserByEmail(normalizedEmail)
 
     if (existingUser) {
       return NextResponse.json(
@@ -93,21 +92,6 @@ export async function POST(request: NextRequest) {
       })
       return NextResponse.json(
         { message: "Parent account created successfully", userId: user.id },
-        { status: 201 }
-      )
-    }
-
-    if (data.role === "ADMIN") {
-      const user = await prisma.user.create({
-        data: {
-          name: data.name,
-          email: normalizedEmail,
-          password: hashedPassword,
-          role: data.role,
-        },
-      })
-      return NextResponse.json(
-        { message: "Admin account created successfully", userId: user.id },
         { status: 201 }
       )
     }

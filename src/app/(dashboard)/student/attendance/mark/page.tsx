@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
+import { Page } from "@/components/page"
 
 export default function MarkAttendancePage() {
   const router = useRouter()
@@ -131,37 +131,25 @@ export default function MarkAttendancePage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Link href="/student/attendance">
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-3xl font-bold">
-            {existingAttendance ? "Update Attendance" : "Mark Attendance"}
-          </h1>
-          <p className="text-gray-600">
-            {student ? `Mark your attendance for ${student.name}` : "Select attendance status"}
-          </p>
-        </div>
-      </div>
-
+    <Page
+      title={existingAttendance ? "Update attendance" : "Mark attendance"}
+      description="Mark your attendance"
+      back={{ href: "/student/attendance", label: "My Attendance" }}
+    >
       <Card>
         <CardHeader>
-          <CardTitle>Attendance Details</CardTitle>
+          <CardTitle>Attendance details</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="p-3 text-sm text-red-600 bg-red-50 rounded-md border border-red-200">
+              <div className="p-3 text-sm rounded-lg bg-destructive/10 font-medium text-destructive">
                 {error}
               </div>
             )}
 
             {success && (
-              <div className="p-3 text-sm text-green-600 bg-green-50 rounded-md border border-green-200">
+              <div className="p-3 text-sm rounded-lg bg-present/15 font-medium text-foreground">
                 Attendance {existingAttendance ? "updated" : "marked"} successfully!
               </div>
             )}
@@ -169,9 +157,9 @@ export default function MarkAttendancePage() {
             {student && (
               <div className="space-y-2">
                 <Label>Student</Label>
-                <div className="p-3 bg-gray-50 rounded-md">
+                <div className="p-3 bg-muted rounded-md">
                   <p className="font-medium">{student.name}</p>
-                  <p className="text-sm text-gray-600">{student.email}</p>
+                  <p className="text-sm text-muted-foreground">{student.email}</p>
                 </div>
               </div>
             )}
@@ -187,35 +175,35 @@ export default function MarkAttendancePage() {
                   setExistingAttendance(null)
                   setStatus("")
                 }}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+                className="w-full px-3 py-2 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
                 required
                 max={new Date().toISOString().split('T')[0]}
               />
-              <p className="text-xs text-gray-500">You can mark attendance for today or past dates</p>
+              <p className="text-xs text-muted-foreground">You can mark attendance for today or past dates</p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="status">Attendance Status *</Label>
+              <Label htmlFor="status">Status *</Label>
               <Select value={status} onValueChange={setStatus} required>
-                <SelectTrigger>
+                <SelectTrigger id="status">
                   <SelectValue placeholder="Select status" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="PRESENT">
                     <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 bg-green-500 rounded-full"></span>
+                      <span className="w-2 h-2 bg-present rounded-full"></span>
                       Present
                     </div>
                   </SelectItem>
                   <SelectItem value="LATE">
                     <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 bg-yellow-500 rounded-full"></span>
+                      <span className="w-2 h-2 bg-late rounded-full"></span>
                       Late
                     </div>
                   </SelectItem>
                   <SelectItem value="ABSENT">
                     <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 bg-red-500 rounded-full"></span>
+                      <span className="w-2 h-2 bg-absent rounded-full"></span>
                       Absent
                     </div>
                   </SelectItem>
@@ -224,22 +212,22 @@ export default function MarkAttendancePage() {
             </div>
 
             <div className="flex gap-4 pt-4">
-              <Link href="/student/attendance">
-                <Button type="button" variant="outline">
+              <Button asChild type="button" variant="outline">
+                <Link href="/student/attendance">
                   Cancel
-                </Button>
-              </Link>
+                </Link>
+              </Button>
               <Button type="submit" disabled={loading}>
                 {loading 
                   ? (existingAttendance ? "Updating..." : "Marking...") 
-                  : (existingAttendance ? "Update Attendance" : "Mark Attendance")
+                  : (existingAttendance ? "Update attendance" : "Mark attendance")
                 }
               </Button>
             </div>
           </form>
         </CardContent>
       </Card>
-    </div>
+    </Page>
   )
 }
 

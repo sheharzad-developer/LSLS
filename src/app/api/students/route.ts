@@ -1,16 +1,19 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
+import { PUBLIC_USER } from "@/lib/access"
+import { emailField, findUserByEmail } from "@/lib/accounts"
 import { authOptions } from "@/lib/auth"
+import { ParentLinkError, parentFields, parentLink } from "@/lib/parents"
 import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
 import { z } from "zod"
 
 const createStudentSchema = z.object({
   name: z.string().min(1),
-  email: z.string().email(),
+  email: emailField,
   password: z.string().min(6),
   classNumber: z.union([z.string(), z.null()]).optional(),
-  parentName: z.union([z.string(), z.null()]).optional(),
+  ...parentFields,
 })
 
 export async function GET(request: NextRequest) {
@@ -22,11 +25,11 @@ export async function GET(request: NextRequest) {
 
     const students = await prisma.student.findMany({
       include: {
-        user: true,
+        user: { select: PUBLIC_USER },
         class: true,
         parent: {
           include: {
-            user: true,
+            user: { select: PUBLIC_USER },
           },
         },
       },
@@ -51,6 +54,13 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const data = createStudentSchema.parse(body)
 
+    // Checked before anything is saved, so a mistake in the form changes nothing.
+    const parent = await parentLink(data.parentEmail, data.parentName)
+
+    if (await findUserByEmail(data.email)) {
+      return NextResponse.json({ error: "An account with this email already exists" }, { status: 400 })
+    }
+
     const hashedPassword = await bcrypt.hash(data.password, 10)
 
     // Find or create class based on class number
@@ -68,50 +78,6 @@ export async function POST(request: NextRequest) {
       classId = classRecord.id
     }
 
-    // Find or create parent based on parent name
-    let parentId = null
-    if (data.parentName) {
-      // First, try to find existing parent by name
-      const existingParent = await prisma.parent.findFirst({
-        where: {
-          user: {
-            name: data.parentName,
-          },
-        },
-      })
-      
-      if (existingParent) {
-        parentId = existingParent.id
-      } else {
-        // Create a new parent user and parent record
-        // Generate unique email for the parent
-        let parentEmail = `${data.parentName.toLowerCase().replace(/\s+/g, ".")}@parent.lsls`
-        let counter = 1
-        while (await prisma.user.findUnique({ where: { email: parentEmail } })) {
-          parentEmail = `${data.parentName.toLowerCase().replace(/\s+/g, ".")}${counter}@parent.lsls`
-          counter++
-        }
-        
-        const parentPassword = await bcrypt.hash("temp123", 10)
-        
-        const parentUser = await prisma.user.create({
-          data: {
-            name: data.parentName,
-            email: parentEmail,
-            password: parentPassword,
-            role: "PARENT",
-            parent: {
-              create: {},
-            },
-          },
-          include: {
-            parent: true,
-          },
-        })
-        parentId = parentUser.parent?.id || null
-      }
-    }
-
     const user = await prisma.user.create({
       data: {
         name: data.name,
@@ -120,8 +86,8 @@ export async function POST(request: NextRequest) {
         role: "STUDENT",
         student: {
           create: {
-            classId: classId,
-            parentId: parentId,
+            class: classId ? { connect: { id: classId } } : undefined,
+            parent: parent ?? undefined,
           },
         },
       },
@@ -131,7 +97,7 @@ export async function POST(request: NextRequest) {
             class: true,
             parent: {
               include: {
-                user: true,
+                user: { select: PUBLIC_USER },
               },
             },
           },
@@ -144,6 +110,9 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       const errorMessage = error.errors.map((e) => `${e.path.join(".")}: ${e.message}`).join(", ")
       return NextResponse.json({ error: errorMessage }, { status: 400 })
+    }
+    if (error instanceof ParentLinkError) {
+      return NextResponse.json({ error: error.message }, { status: 400 })
     }
     return NextResponse.json(
       { error: "Failed to create student" },

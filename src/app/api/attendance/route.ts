@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
+import { PUBLIC_USER, studentsVisibleTo } from "@/lib/access"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { z } from "zod"
@@ -31,8 +32,8 @@ export async function GET(request: NextRequest) {
       endDate.setHours(23, 59, 59, 999)
       where.date = { gte: startDate, lte: endDate }
     }
-    if (classId) {
-      where.student = { classId }
+    where.student = {
+      AND: [studentsVisibleTo(session.user), classId ? { classId } : {}],
     }
 
     const attendance = await prisma.attendance.findMany({
@@ -40,13 +41,13 @@ export async function GET(request: NextRequest) {
       include: {
         student: {
           include: {
-            user: true,
+            user: { select: PUBLIC_USER },
             class: true,
           },
         },
         teacher: {
           include: {
-            user: true,
+            user: { select: PUBLIC_USER },
           },
         },
       },
@@ -82,6 +83,14 @@ export async function POST(request: NextRequest) {
 
       if (!teacher) {
         return NextResponse.json({ error: "Teacher not found" }, { status: 404 })
+      }
+
+      const ownStudent = await prisma.student.findFirst({
+        where: { AND: [{ id: data.studentId }, studentsVisibleTo(session.user)] },
+        select: { id: true },
+      })
+      if (!ownStudent) {
+        return NextResponse.json({ error: "This student is not in one of your classes" }, { status: 403 })
       }
 
       teacherId = teacher.id
@@ -155,12 +164,12 @@ export async function POST(request: NextRequest) {
         include: {
           student: {
             include: {
-              user: true,
+              user: { select: PUBLIC_USER },
             },
           },
           teacher: {
             include: {
-              user: true,
+              user: { select: PUBLIC_USER },
             },
           },
         },
@@ -178,12 +187,12 @@ export async function POST(request: NextRequest) {
       include: {
         student: {
           include: {
-            user: true,
+            user: { select: PUBLIC_USER },
           },
         },
         teacher: {
           include: {
-            user: true,
+            user: { select: PUBLIC_USER },
           },
         },
       },

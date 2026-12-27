@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
+import { PUBLIC_USER, studentsVisibleTo } from "@/lib/access"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { z } from "zod"
@@ -22,8 +23,8 @@ export async function PUT(
     const body = await request.json()
     const data = updateAttendanceSchema.parse(body)
 
-    const attendance = await prisma.attendance.findUnique({
-      where: { id },
+    const attendance = await prisma.attendance.findFirst({
+      where: { id, student: studentsVisibleTo(session.user) },
     })
 
     if (!attendance) {
@@ -41,12 +42,12 @@ export async function PUT(
       include: {
         student: {
           include: {
-            user: true,
+            user: { select: PUBLIC_USER },
           },
         },
         teacher: {
           include: {
-            user: true,
+            user: { select: PUBLIC_USER },
           },
         },
       },
@@ -75,8 +76,8 @@ export async function DELETE(
     }
 
     const { id } = await params
-    const attendance = await prisma.attendance.findUnique({
-      where: { id },
+    const attendance = await prisma.attendance.findFirst({
+      where: { id, student: studentsVisibleTo(session.user) },
     })
 
     if (!attendance) {

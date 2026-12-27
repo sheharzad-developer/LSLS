@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
+import { PUBLIC_USER, classesVisibleTo } from "@/lib/access"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { z } from "zod"
@@ -21,19 +22,19 @@ export async function GET(
     }
 
     const { id } = await params
-    const classData = await prisma.class.findUnique({
-      where: { id },
+    const classData = await prisma.class.findFirst({
+      where: { AND: [{ id }, classesVisibleTo(session.user)] },
       include: {
         students: {
           include: {
-            user: true,
+            user: { select: PUBLIC_USER },
           },
         },
         teachers: {
           include: {
             teacher: {
               include: {
-                user: true,
+                user: { select: PUBLIC_USER },
               },
             },
           },
@@ -42,7 +43,7 @@ export async function GET(
           include: {
             teacher: {
               include: {
-                user: true,
+                user: { select: PUBLIC_USER },
               },
             },
           },
@@ -98,14 +99,14 @@ export async function PUT(
       include: {
         students: {
           include: {
-            user: true,
+            user: { select: PUBLIC_USER },
           },
         },
         teachers: {
           include: {
             teacher: {
               include: {
-                user: true,
+                user: { select: PUBLIC_USER },
               },
             },
           },

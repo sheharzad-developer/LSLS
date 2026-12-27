@@ -10,14 +10,22 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import Link from "next/link"
-import { ArrowLeft, Edit, Mail, User, GraduationCap, Users } from "lucide-react"
+import { Edit, Mail, User, GraduationCap, Users } from "lucide-react"
 import { notFound } from "next/navigation"
+import { dayKey, formatDay, formatStored } from "@/lib/dates"
+import { requireRole } from "@/lib/access"
+import { Page } from "@/components/page"
+import { StatusPill } from "@/components/status"
+import { GradeBadge } from "@/components/result-list"
+import { VoiceLine } from "@/components/voice-line"
+import { childDays } from "@/lib/voice"
 
 export default async function StudentDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireRole("ADMIN")
   const { id } = await params
   const student = await prisma.student.findUnique({
     where: { id },
@@ -59,61 +67,67 @@ export default async function StudentDetailPage({
     totalAttendance > 0 ? Math.round((presentCount / totalAttendance) * 100) : 0
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link href="/admin/students">
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
+    <Page
+      title={student.user.name}
+      description={student.class?.name ?? "No class yet"}
+      back={{ href: "/admin/students", label: "Students" }}
+      actions={
+        <Button asChild variant="accent">
+          <Link href={`/admin/students/${student.id}/edit`}>
+            <Edit />
+            Edit student
           </Link>
-          <div>
-            <h1 className="text-3xl font-bold">{student.user.name}</h1>
-            <p className="text-gray-600">Student Details</p>
-          </div>
-        </div>
-        <Link href={`/admin/students/${student.id}/edit`}>
-          <Button>
-            <Edit className="mr-2 h-4 w-4" />
-            Edit Student
-          </Button>
-        </Link>
-      </div>
-
+        </Button>
+      }
+      hero={
+        student.attendance.length > 0 && (
+          <VoiceLine
+            days={childDays(student.attendance)}
+            kind="child"
+            tone="frame"
+            label={`${student.user.name}'s last ${student.attendance.length} school days`}
+            className="mt-7 [&>div]:h-32"
+          />
+        )
+      }
+    >
       <div className="grid gap-6 md:grid-cols-2">
-        {/* Student Information */}
+        {/* Student information */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <User className="h-5 w-5" />
-              Personal Information
+              Personal information
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <p className="text-sm text-gray-600 mb-1">Full Name</p>
+              <p className="text-sm text-muted-foreground mb-1">Full name</p>
               <p className="font-medium">{student.user.name}</p>
             </div>
             <div>
-              <p className="text-sm text-gray-600 mb-1">Email</p>
+              <p className="text-sm text-muted-foreground mb-1">Email</p>
               <p className="font-medium flex items-center gap-2">
                 <Mail className="h-4 w-4" />
                 {student.user.email}
               </p>
             </div>
             <div>
-              <p className="text-sm text-gray-600 mb-1">Class</p>
+              <p className="text-sm text-muted-foreground mb-1">Class</p>
               <p className="font-medium flex items-center gap-2">
                 <GraduationCap className="h-4 w-4" />
                 {student.class?.name || "Not Assigned"}
               </p>
             </div>
             <div>
-              <p className="text-sm text-gray-600 mb-1">Parent</p>
+              <p className="text-sm text-muted-foreground mb-1">Parent</p>
               <p className="font-medium flex items-center gap-2">
                 <Users className="h-4 w-4" />
                 {student.parent?.user.name || "Not Assigned"}
               </p>
+              {student.parent && (
+                <p className="break-words text-sm text-muted-foreground">{student.parent.user.email}</p>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -125,18 +139,18 @@ export default async function StudentDetailPage({
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <p className="text-sm text-gray-600 mb-1">Attendance Rate</p>
-              <p className="text-2xl font-bold text-green-600">{attendanceRate}%</p>
-              <p className="text-xs text-gray-500">
+              <p className="text-sm text-muted-foreground mb-1">Attendance rate</p>
+              <p className="text-2xl font-bold text-present">{attendanceRate}%</p>
+              <p className="text-xs text-muted-foreground">
                 {presentCount} present out of {totalAttendance} records
               </p>
             </div>
             <div>
-              <p className="text-sm text-gray-600 mb-1">Total Results</p>
+              <p className="text-sm text-muted-foreground mb-1">Total results</p>
               <p className="text-2xl font-bold">{student.results.length}</p>
             </div>
             <div>
-              <p className="text-sm text-gray-600 mb-1">Total Attendance Records</p>
+              <p className="text-sm text-muted-foreground mb-1">Total attendance records</p>
               <p className="text-2xl font-bold">{totalAttendance}</p>
             </div>
           </CardContent>
@@ -146,51 +160,36 @@ export default async function StudentDetailPage({
       {/* Attendance History */}
       <Card>
         <CardHeader>
-          <CardTitle>Recent Attendance</CardTitle>
+          <CardTitle>Recent attendance</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border">
+          <div>
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>
-                  <TableHead>Time</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Marked By</TableHead>
+                  <TableHead>Marked by</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {student.attendance.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={4} className="text-center text-gray-500">
+                    <TableCell colSpan={3} className="text-center text-muted-foreground">
                       No attendance records found
                     </TableCell>
                   </TableRow>
                 ) : (
                   student.attendance.map((attendance) => {
-                    const attendanceDate = new Date(attendance.date)
                     return (
                       <TableRow key={attendance.id}>
                         <TableCell>
-                          {attendanceDate.toLocaleDateString()}
+                          {formatStored(attendance.date)}
                         </TableCell>
                         <TableCell>
-                          {attendanceDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          <StatusPill status={attendance.status} />
                         </TableCell>
-                        <TableCell>
-                          <span
-                            className={`px-2 py-1 rounded text-xs ${
-                              attendance.status === "PRESENT"
-                                ? "bg-green-100 text-green-800"
-                                : attendance.status === "LATE"
-                                ? "bg-yellow-100 text-yellow-800"
-                                : "bg-red-100 text-red-800"
-                            }`}
-                          >
-                            {attendance.status}
-                          </span>
-                        </TableCell>
-                        <TableCell>{attendance.teacher.user.name}</TableCell>
+                        <TableCell label="Marked by">{attendance.teacher.user.name}</TableCell>
                       </TableRow>
                     )
                   })
@@ -207,12 +206,12 @@ export default async function StudentDetailPage({
           <CardTitle>Exam Results</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border">
+          <div>
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Subject</TableHead>
-                  <TableHead>Exam Type</TableHead>
+                  <TableHead>Exam type</TableHead>
                   <TableHead>Marks</TableHead>
                   <TableHead>Grade</TableHead>
                   <TableHead>Date</TableHead>
@@ -221,7 +220,7 @@ export default async function StudentDetailPage({
               <TableBody>
                 {student.results.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center text-gray-500">
+                    <TableCell colSpan={5} className="text-center text-muted-foreground">
                       No results found
                     </TableCell>
                   </TableRow>
@@ -231,15 +230,13 @@ export default async function StudentDetailPage({
                       <TableCell className="font-medium">
                         {result.subject.name}
                       </TableCell>
-                      <TableCell>{result.examType}</TableCell>
-                      <TableCell>{result.marks}</TableCell>
+                      <TableCell className="capitalize">{result.examType.toLowerCase()}</TableCell>
+                      <TableCell label="Marks">{result.marks}</TableCell>
                       <TableCell>
-                        <span className="px-2 py-1 rounded text-xs bg-blue-100 text-blue-800">
-                          {result.grade}
-                        </span>
+                        <GradeBadge grade={result.grade} />
                       </TableCell>
                       <TableCell>
-                        {new Date(result.createdAt).toLocaleDateString()}
+                        {formatDay(dayKey(result.createdAt))}
                       </TableCell>
                     </TableRow>
                   ))
@@ -249,7 +246,7 @@ export default async function StudentDetailPage({
           </div>
         </CardContent>
       </Card>
-    </div>
+    </Page>
   )
 }
 

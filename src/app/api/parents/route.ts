@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
+import { PUBLIC_USER } from "@/lib/access"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 
@@ -12,7 +13,8 @@ export async function GET(request: NextRequest) {
 
     const parents = await prisma.parent.findMany({
       include: {
-        user: true,
+        user: { select: PUBLIC_USER },
+        students: { select: { id: true, user: { select: { name: true } } } },
       },
     })
 

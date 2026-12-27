@@ -3,58 +3,193 @@
 @tailwind utilities;
 
 @layer base {
+  /* The three colours of the school's logo: the map's pine green frames every
+     page, the disc's blue is for links, the globe's orange marks the one thing
+     to do or look at. */
   :root {
+    color-scheme: light;
+
+    --frame: 177 84% 17%;
+    --frame-deep: 177 84% 13%;
+    --frame-line: 176 45% 28%;
+    --frame-muted: 171 38% 80%;
+    --frame-foreground: 0 0% 100%;
+    --sky: 202 57% 44%;
+    --sun: 23 90% 63%;
+    --sun-foreground: 178 60% 8%;
+
     --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --foreground: 178 36% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 178 36% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
-    --radius: 0.5rem;
+    --popover-foreground: 178 36% 10%;
+    --primary: 177 84% 17%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 166 32% 94%;
+    --secondary-foreground: 178 50% 14%;
+    --muted: 164 30% 96%;
+    --muted-foreground: 176 13% 33%;
+    --accent: 166 32% 94%;
+    --accent-foreground: 178 50% 14%;
+    --destructive: 352 66% 42%;
+    --destructive-foreground: 0 0% 100%;
+    --link: 202 68% 33%;
+    --border: 168 18% 87%;
+    --input: 172 10% 56%;
+    --ring: 202 68% 40%;
+    --radius: 0.75rem;
+
+    --present: 172 100% 28%;
+    --late: 43 100% 41%;
+    --absent: 352 66% 46%;
+    --present-frame: 169 56% 58%;
+    --late-frame: 44 100% 55%;
+    --absent-frame: 350 100% 72%;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 94.9%;
-  }
-}
+    color-scheme: dark;
 
-@layer base {
+    --frame: 177 70% 10%;
+    --frame-deep: 177 72% 7%;
+    --frame-line: 176 35% 19%;
+    --frame-muted: 171 24% 72%;
+    --frame-foreground: 165 25% 95%;
+    --sky: 202 57% 50%;
+
+    --background: 176 32% 6%;
+    --foreground: 165 20% 92%;
+    --card: 176 30% 8%;
+    --card-foreground: 165 20% 92%;
+    --popover: 176 30% 9%;
+    --popover-foreground: 165 20% 92%;
+    --primary: 169 50% 62%;
+    --primary-foreground: 178 60% 8%;
+    --secondary: 176 24% 14%;
+    --secondary-foreground: 165 20% 92%;
+    --muted: 176 26% 10%;
+    --muted-foreground: 170 12% 67%;
+    --accent: 176 24% 14%;
+    --accent-foreground: 165 20% 92%;
+    --destructive: 352 72% 62%;
+    --destructive-foreground: 178 60% 6%;
+    --link: 201 72% 70%;
+    --border: 176 18% 18%;
+    --input: 174 10% 42%;
+    --ring: 201 72% 65%;
+
+    --present: 170 53% 47%;
+    --late: 45 100% 44%;
+    --absent: 351 71% 61%;
+    --present-frame: 170 53% 52%;
+    --late-frame: 45 100% 50%;
+    --absent-frame: 350 90% 69%;
+  }
+
   * {
     @apply border-border;
   }
+
+  html {
+    @apply bg-frame;
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-frame font-sans text-base text-foreground antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  /* On the green frame a blue ring disappears, so use the globe's orange. */
+  .on-frame :focus-visible {
+    --tw-ring-color: hsl(var(--sun));
+    --tw-ring-offset-color: hsl(var(--frame));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  @media print {
+    @page {
+      size: A4;
+      margin: 14mm;
+    }
+
+    html,
+    body {
+      background: white;
+    }
+
+    * {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
   }
 }
 
+/* On a phone a table row becomes a small block: the first cell on its own line, the rest under it. */
+@layer components {
+  @media (max-width: 639px) {
+    .table-stack,
+    .table-stack > tbody {
+      display: block;
+    }
+    .table-stack > thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .table-stack > tbody > tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.375rem 1rem;
+      padding-block: 0.875rem;
+    }
+    .table-stack > tbody > tr > td {
+      padding: 0;
+    }
+    .table-stack > tbody > tr > td:first-child {
+      flex: 1 0 100%;
+      min-width: 0;
+    }
+    .table-stack > tbody > tr:has([data-person]) {
+      padding-left: 3.25rem;
+    }
+    .table-stack > tbody > tr:has([data-person]) > td:first-child {
+      flex-basis: calc(100% + 3.25rem);
+      max-width: calc(100% + 3.25rem);
+      margin-left: -3.25rem;
+    }
+    .table-stack > tbody > tr > td[data-label]::before {
+      content: attr(data-label) " ";
+      font-size: 0.875rem;
+      color: hsl(var(--muted-foreground));
+    }
+    .table-stack > tbody > tr > td:has(a, button) {
+      margin-left: auto;
+    }
+  }
+}

@@ -42,18 +42,18 @@ export function DemoLogins() {
   return (
     <section
       aria-label="Demo accounts"
-      className="mt-6 rounded-md border border-blue-200 bg-blue-50 p-4 text-left text-sm text-blue-900"
+      className="mt-7 rounded-2xl bg-secondary p-5 text-secondary-foreground"
     >
-      <h3 className="font-semibold">Try the demo</h3>
+      <h3 className="text-lg font-semibold">Try the demo</h3>
       <p className="mt-1">
         Password for every account: <code className="font-semibold">{PASSWORD}</code>
       </p>
-      <ul className="mt-3 space-y-2">
+      <ul className="mt-4 space-y-3">
         {ACCOUNTS.map(({ role, email }) => (
           <li key={email} className="flex items-center justify-between gap-3">
             <span className="min-w-0">
-              <span className="block font-medium">{role}</span>
-              <span className="block break-all">{email}</span>
+              <span className="block font-semibold leading-tight">{role}</span>
+              <span className="block break-all text-sm text-muted-foreground">{email}</span>
             </span>
             <Button
               type="button"
@@ -69,7 +69,7 @@ export function DemoLogins() {
           </li>
         ))}
       </ul>
-      {error && <p role="alert" className="mt-3 text-red-700">{error}</p>}
+      {error && <p role="alert" className="mt-3 font-medium text-destructive">{error}</p>}
     </section>
   )
 }

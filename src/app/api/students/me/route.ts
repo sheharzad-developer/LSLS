@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
+import { PUBLIC_USER } from "@/lib/access"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 
@@ -13,7 +14,7 @@ export async function GET(request: NextRequest) {
     const student = await prisma.student.findUnique({
       where: { userId: session.user.id },
       include: {
-        user: true,
+        user: { select: PUBLIC_USER },
         class: true,
       },
     })

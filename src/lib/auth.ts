@@ -1,6 +1,6 @@
 import { NextAuthOptions, User } from "next-auth"
 import CredentialsProvider from "next-auth/providers/credentials"
-import { prisma } from "./prisma"
+import { findUserByEmail } from "./accounts"
 import bcrypt from "bcryptjs"
 import { Role } from "@/types/role"
 
@@ -21,11 +21,7 @@ export const authOptions: NextAuthOptions = {
           // Trim and lowercase email for consistent lookup
           const email = credentials.email.trim().toLowerCase()
 
-          const user = await prisma.user.findUnique({
-            where: {
-              email: email,
-            },
-          })
+          const user = await findUserByEmail(email)
 
           if (!user) {
             console.error("User not found:", email)

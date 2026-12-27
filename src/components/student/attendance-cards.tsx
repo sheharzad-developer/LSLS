@@ -1,9 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import { Card, CardContent } from "@/components/ui/card"
-import { CheckCircle2, Clock, XCircle } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { STATUS_ICON } from "@/components/status"
+import { ATTENDANCE_STATUSES, STATUS_LABEL } from "@/lib/school"
+import { cn } from "@/lib/utils"
 
 interface AttendanceCardsProps {
   studentId: string
@@ -65,94 +66,60 @@ export function AttendanceCards({ studentId, todayAttendance }: AttendanceCardsP
     }
   }
 
-  const attendanceCards = [
-    {
-      status: "PRESENT" as const,
-      label: "Present",
-      icon: CheckCircle2,
-      color: "text-green-600",
-      bgColor: "bg-green-100",
-      borderColor: "border-green-300",
-      hoverColor: "hover:border-green-500 hover:bg-green-50",
-      description: "Mark as present",
-    },
-    {
-      status: "LATE" as const,
-      label: "Late",
-      icon: Clock,
-      color: "text-yellow-600",
-      bgColor: "bg-yellow-100",
-      borderColor: "border-yellow-300",
-      hoverColor: "hover:border-yellow-500 hover:bg-yellow-50",
-      description: "Mark as late",
-    },
-    {
-      status: "ABSENT" as const,
-      label: "Absent",
-      icon: XCircle,
-      color: "text-red-600",
-      bgColor: "bg-red-100",
-      borderColor: "border-red-300",
-      hoverColor: "hover:border-red-500 hover:bg-red-50",
-      description: "Mark as absent",
-    },
-  ]
-
   return (
-    <div className="space-y-4">
+    <section aria-label="Today's attendance">
+      <h2 className="mb-4 text-xl font-semibold">
+        {todayAttendance ? "Update today's attendance" : "Mark today's attendance"}
+      </h2>
       {error && (
-        <div className="p-3 text-sm text-red-600 bg-red-50 rounded-md border border-red-200">
+        <p role="alert" className="mb-4 rounded-lg bg-destructive/10 px-4 py-3 font-medium text-destructive">
           {error}
-        </div>
+        </p>
       )}
-
-      {success && (
-        <div className="p-3 text-sm text-green-600 bg-green-50 rounded-md border border-green-200">
-          Attendance marked successfully!
-        </div>
-      )}
-
-      <div>
-        <h3 className="text-lg font-semibold mb-3">
-          {todayAttendance ? "Update Today's Attendance" : "Mark Today's Attendance"}
-        </h3>
-        <div className="grid gap-4 md:grid-cols-3">
-          {attendanceCards.map((card) => {
-            const Icon = card.icon
-            const isSelected = todayAttendance?.status === card.status
-            const isLoading = loading === card.status
-
-            return (
-              <Card
-                key={card.status}
-                onClick={() => !isLoading && handleMarkAttendance(card.status)}
-                className={`
-                  cursor-pointer border-2 transition-all duration-300 transform hover:-translate-y-1
-                  ${isSelected ? `${card.borderColor} ${card.bgColor} shadow-lg` : `border-gray-200 ${card.hoverColor}`}
-                  ${isLoading ? "opacity-50 cursor-not-allowed" : ""}
-                `}
+      <div className="grid gap-3 sm:grid-cols-3">
+        {ATTENDANCE_STATUSES.map((status) => {
+          const Icon = STATUS_ICON[status]
+          const selected = todayAttendance?.status === status
+          return (
+            <button
+              key={status}
+              type="button"
+              aria-pressed={selected}
+              disabled={loading !== null}
+              onClick={() => handleMarkAttendance(status)}
+              className={cn(
+                "flex items-center gap-4 rounded-2xl border-2 p-4 text-left transition-colors disabled:cursor-wait sm:flex-col sm:py-7 sm:text-center",
+                selected ? LOOK[status].on : LOOK[status].off,
+                loading === status && "animate-pulse"
+              )}
+            >
+              <span
+                className={cn(
+                  "flex size-14 shrink-0 items-center justify-center rounded-full",
+                  LOOK[status].dot
+                )}
               >
-                <CardContent className="p-6 text-center">
-                  <div className={`w-16 h-16 ${card.bgColor} rounded-full flex items-center justify-center mx-auto mb-4 ${isLoading ? "animate-pulse" : ""}`}>
-                    <Icon className={`h-8 w-8 ${card.color}`} />
-                  </div>
-                  <h4 className={`text-xl font-bold mb-1 ${card.color}`}>
-                    {card.label}
-                  </h4>
-                  <p className="text-sm text-gray-600 mb-3">{card.description}</p>
-                  {isLoading && (
-                    <p className="text-xs text-gray-500">Marking...</p>
-                  )}
-                  {isSelected && !isLoading && (
-                    <p className="text-xs text-green-600 font-medium">✓ Current Status</p>
-                  )}
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
+                <Icon aria-hidden className="size-7" strokeWidth={3} />
+              </span>
+              <span>
+                <span className="block font-display text-xl font-semibold">{STATUS_LABEL[status]}</span>
+                <span className="block text-sm text-muted-foreground">
+                  {loading === status ? "Saving..." : selected ? "Marked for today" : "Tap to mark"}
+                </span>
+              </span>
+            </button>
+          )
+        })}
       </div>
-    </div>
+      <p aria-live="polite" className="mt-3 min-h-6 font-medium">
+        {success && "Attendance marked."}
+      </p>
+    </section>
   )
 }
 
+const LOOK = {
+  PRESENT: { dot: "bg-present text-white dark:text-frame", on: "border-present bg-present/10", off: "border-border hover:border-present" },
+  LATE: { dot: "bg-late text-[#10201f]", on: "border-late bg-late/10", off: "border-border hover:border-late" },
+  ABSENT: { dot: "bg-absent text-white", on: "border-absent bg-absent/10", off: "border-border hover:border-absent" },
+}

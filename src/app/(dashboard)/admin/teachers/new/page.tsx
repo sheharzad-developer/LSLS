@@ -13,8 +13,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import Link from "next/link"
-import { ArrowLeft, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
+import { Page } from "@/components/page"
 
 export default function NewTeacherPage() {
   const router = useRouter()
@@ -126,27 +126,19 @@ export default function NewTeacherPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Link href="/admin/teachers">
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-3xl font-bold">Add Teachers</h1>
-        </div>
-      </div>
-
+    <Page
+      title="Add teachers"
+      back={{ href: "/admin/teachers", label: "Teachers" }}
+    >
       {/* Tabs */}
       <div className="flex gap-4 border-b">
         <button
-          className="px-4 py-2 font-semibold text-gray-900 border-b-2 border-primary"
+          className="px-4 py-2 font-semibold text-foreground border-b-2 border-primary"
         >
           Manually
         </button>
         <button
-          className="px-4 py-2 text-gray-600 hover:text-gray-900"
+          className="px-4 py-2 text-muted-foreground hover:text-foreground"
           onClick={() => {
             // TODO: Implement CSV import
             alert("CSV import feature coming soon")
@@ -160,13 +152,13 @@ export default function NewTeacherPage() {
         <CardContent className="p-6">
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="p-3 text-sm text-red-600 bg-red-50 rounded-md border border-red-200">
+              <div className="p-3 text-sm rounded-lg bg-destructive/10 font-medium text-destructive">
                 {error}
               </div>
             )}
 
             {success && (
-              <div className="p-3 text-sm text-green-600 bg-green-50 rounded-md border border-green-200">
+              <div className="p-3 text-sm rounded-lg bg-present/15 font-medium text-foreground">
                 Teacher added successfully!
               </div>
             )}
@@ -186,7 +178,7 @@ export default function NewTeacherPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="name">Full Name *</Label>
+                <Label htmlFor="name">Full name *</Label>
                 <Input
                   id="name"
                   type="text"
@@ -223,7 +215,7 @@ export default function NewTeacherPage() {
                     setFormData({ ...formData, classId: value || "" })
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="classId">
                     <SelectValue placeholder="Select a class" />
                   </SelectTrigger>
                   <SelectContent>
@@ -246,7 +238,7 @@ export default function NewTeacherPage() {
                     setFormData({ ...formData, gender: value || "" })
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="gender">
                     <SelectValue placeholder="Select gender" />
                   </SelectTrigger>
                   <SelectContent>
@@ -270,7 +262,7 @@ export default function NewTeacherPage() {
                   required
                   minLength={6}
                 />
-                <p className="text-xs text-gray-500">Must be at least 6 characters</p>
+                <p className="text-xs text-muted-foreground">Must be at least 6 characters</p>
               </div>
             </div>
 
@@ -313,14 +305,14 @@ export default function NewTeacherPage() {
                 <Plus className="h-4 w-4" />
                 Add another
               </Button>
-              <Button type="submit" disabled={loading} className="flex-1 bg-gray-200 text-gray-900 hover:bg-gray-300">
-                {loading ? "Adding..." : "Add Teacher"}
+              <Button type="submit" disabled={loading}>
+                {loading ? "Adding..." : "Add teacher"}
               </Button>
             </div>
           </form>
         </CardContent>
       </Card>
-    </div>
+    </Page>
   )
 }
 

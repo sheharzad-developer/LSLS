@@ -85,30 +85,30 @@ export function ResetPasswordDialog({ userId, userEmail, userName }: ResetPasswo
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
-          <Key className="mr-2 h-4 w-4" />
-          Reset Password
+          <Key />
+          Reset password
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Reset Password</DialogTitle>
+          <DialogTitle>Reset password</DialogTitle>
           <DialogDescription>
             Reset password for {userName} ({userEmail})
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
           {error && (
-            <div className="p-3 text-sm text-red-600 bg-red-50 rounded-md border border-red-200">
+            <div className="p-3 text-sm rounded-lg bg-destructive/10 font-medium text-destructive">
               {error}
             </div>
           )}
           {success && (
-            <div className="p-3 text-sm text-green-600 bg-green-50 rounded-md border border-green-200">
+            <div className="p-3 text-sm rounded-lg bg-present/15 font-medium">
               Password reset successfully!
             </div>
           )}
           <div className="space-y-2">
-            <Label htmlFor="newPassword">New Password</Label>
+            <Label htmlFor="newPassword">New password</Label>
             <Input
               id="newPassword"
               type="password"
@@ -117,10 +117,10 @@ export function ResetPasswordDialog({ userId, userEmail, userName }: ResetPasswo
               placeholder="Enter new password"
               disabled={loading || success}
             />
-            <p className="text-xs text-gray-500">Must be at least 6 characters</p>
+            <p className="text-sm text-muted-foreground">Must be at least 6 characters</p>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirm Password</Label>
+            <Label htmlFor="confirmPassword">Confirm password</Label>
             <Input
               id="confirmPassword"
               type="password"
@@ -146,7 +146,7 @@ export function ResetPasswordDialog({ userId, userEmail, userName }: ResetPasswo
             Cancel
           </Button>
           <Button onClick={handleReset} disabled={loading || success}>
-            {loading ? "Resetting..." : success ? "Success!" : "Reset Password"}
+            {loading ? "Resetting..." : success ? "Success!" : "Reset password"}
           </Button>
         </DialogFooter>
       </DialogContent>

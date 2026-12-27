@@ -1,16 +1,19 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
+import { PUBLIC_USER, studentsVisibleTo } from "@/lib/access"
+import { emailField, findUserByEmail } from "@/lib/accounts"
 import { authOptions } from "@/lib/auth"
+import { ParentLinkError, parentFields, parentLink } from "@/lib/parents"
 import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
 import { z } from "zod"
 
 const updateStudentSchema = z.object({
   name: z.string().min(1).optional(),
-  email: z.string().email().optional(),
+  email: emailField.optional(),
   password: z.string().min(6).optional(),
   classNumber: z.union([z.string(), z.null()]).optional(),
-  parentName: z.union([z.string(), z.null()]).optional(),
+  ...parentFields,
 })
 
 export async function GET(
@@ -24,14 +27,14 @@ export async function GET(
     }
 
     const { id } = await params
-    const student = await prisma.student.findUnique({
-      where: { id },
+    const student = await prisma.student.findFirst({
+      where: { AND: [{ id }, studentsVisibleTo(session.user)] },
       include: {
-        user: true,
+        user: { select: PUBLIC_USER },
         class: true,
         parent: {
           include: {
-            user: true,
+            user: { select: PUBLIC_USER },
           },
         },
         attendance: {
@@ -76,11 +79,19 @@ export async function PUT(
 
     const student = await prisma.student.findUnique({
       where: { id },
-      include: { user: true },
+      include: { user: { select: PUBLIC_USER } },
     })
 
     if (!student) {
       return NextResponse.json({ error: "Student not found" }, { status: 404 })
+    }
+
+    // Checked before anything is saved, so a mistake in the form changes nothing.
+    const parent = await parentLink(data.parentEmail, data.parentName)
+
+    const owner = data.email ? await findUserByEmail(data.email) : null
+    if (owner && owner.id !== student.userId) {
+      return NextResponse.json({ error: "An account with this email already exists" }, { status: 400 })
     }
 
     const updateData: any = {}
@@ -116,60 +127,12 @@ export async function PUT(
       }
     }
 
-    // Find or create parent based on parent name
-    let parentId = undefined
-    if (data.parentName !== undefined) {
-      if (data.parentName) {
-        // First, try to find existing parent by name
-        const existingParent = await prisma.parent.findFirst({
-          where: {
-            user: {
-              name: data.parentName,
-            },
-          },
-        })
-        
-        if (existingParent) {
-          parentId = existingParent.id
-        } else {
-          // Create a new parent user and parent record
-          // Generate unique email for the parent
-          let parentEmail = `${data.parentName.toLowerCase().replace(/\s+/g, ".")}@parent.lsls`
-          let counter = 1
-          while (await prisma.user.findUnique({ where: { email: parentEmail } })) {
-            parentEmail = `${data.parentName.toLowerCase().replace(/\s+/g, ".")}${counter}@parent.lsls`
-            counter++
-          }
-          
-          const parentPassword = await bcrypt.hash("temp123", 10)
-          
-          const parentUser = await prisma.user.create({
-            data: {
-              name: data.parentName,
-              email: parentEmail,
-              password: parentPassword,
-              role: "PARENT",
-              parent: {
-                create: {},
-              },
-            },
-            include: {
-              parent: true,
-            },
-          })
-          parentId = parentUser.parent?.id || null
-        }
-      } else {
-        parentId = null
-      }
-    }
-
     const updateStudentData: any = {}
     if (classId !== undefined) {
-      updateStudentData.classId = classId
+      updateStudentData.class = classId ? { connect: { id: classId } } : { disconnect: true }
     }
-    if (parentId !== undefined) {
-      updateStudentData.parentId = parentId
+    if (parent !== undefined) {
+      updateStudentData.parent = parent ?? { disconnect: true }
     }
 
     // Only update student if there are changes
@@ -184,11 +147,11 @@ export async function PUT(
     const updatedStudent = await prisma.student.findUnique({
       where: { id },
       include: {
-        user: true,
+        user: { select: PUBLIC_USER },
         class: true,
         parent: {
           include: {
-            user: true,
+            user: { select: PUBLIC_USER },
           },
         },
       },
@@ -204,6 +167,9 @@ export async function PUT(
     if (error instanceof z.ZodError) {
       const errorMessage = error.errors.map((e) => `${e.path.join(".")}: ${e.message}`).join(", ")
       return NextResponse.json({ error: errorMessage }, { status: 400 })
+    }
+    if (error instanceof ParentLinkError) {
+      return NextResponse.json({ error: error.message }, { status: 400 })
     }
     const errorMessage = error instanceof Error ? error.message : "Failed to update student"
     return NextResponse.json(

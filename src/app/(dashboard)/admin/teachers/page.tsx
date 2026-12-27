@@ -10,10 +10,14 @@ import {
 } from "@/components/ui/table"
 import Link from "next/link"
 import { Plus } from "lucide-react"
+import { requireRole } from "@/lib/access"
+import { Page } from "@/components/page"
+import { Person } from "@/components/person"
 
 export const dynamic = 'force-dynamic'
 
 export default async function TeachersPage() {
+  await requireRole("ADMIN")
   const teachers = await prisma.teacher.findMany({
     include: {
       user: true,
@@ -27,21 +31,19 @@ export default async function TeachersPage() {
   })
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Teachers</h1>
-          <p className="text-gray-600">Manage all teachers</p>
-        </div>
-        <Link href="/admin/teachers/new">
-          <Button>
-            <Plus className="mr-2 h-4 w-4" />
-            Add Teacher
-          </Button>
-        </Link>
-      </div>
-
-      <div className="rounded-md border">
+    <Page
+      title="Teachers"
+      description={`${teachers.length} on the staff`}
+      actions={
+        <Button asChild variant="accent">
+          <Link href="/admin/teachers/new">
+            <Plus />
+            Add teacher
+          </Link>
+        </Button>
+      }
+    >
+      <div>
         <Table>
           <TableHeader>
             <TableRow>
@@ -55,31 +57,31 @@ export default async function TeachersPage() {
           <TableBody>
             {teachers.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center text-gray-500">
+                <TableCell colSpan={5} className="text-center text-muted-foreground">
                   No teachers found
                 </TableCell>
               </TableRow>
             ) : (
               teachers.map((teacher) => (
                 <TableRow key={teacher.id}>
-                  <TableCell className="font-medium">
-                    {teacher.user.name}
+                  <TableCell>
+                    <Person name={teacher.user.name} phoneDetail={teacher.user.email} />
                   </TableCell>
-                  <TableCell>{teacher.user.email}</TableCell>
-                  <TableCell>{teacher.classes.length}</TableCell>
-                  <TableCell>{teacher.subjects.length}</TableCell>
+                  <TableCell className="max-sm:hidden">{teacher.user.email}</TableCell>
+                  <TableCell label="Classes">{teacher.classes.length}</TableCell>
+                  <TableCell label="Subjects">{teacher.subjects.length}</TableCell>
                   <TableCell>
                     <div className="flex gap-2">
-                      <Link href={`/admin/teachers/${teacher.id}`}>
-                        <Button variant="outline" size="sm">
+                      <Button asChild variant="outline" size="sm">
+                        <Link href={`/admin/teachers/${teacher.id}`}>
                           View
-                        </Button>
-                      </Link>
-                      <Link href={`/admin/teachers/${teacher.id}/edit`}>
-                        <Button variant="outline" size="sm">
+                        </Link>
+                      </Button>
+                      <Button asChild variant="outline" size="sm">
+                        <Link href={`/admin/teachers/${teacher.id}/edit`}>
                           Edit
-                        </Button>
-                      </Link>
+                        </Link>
+                      </Button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -88,7 +90,7 @@ export default async function TeachersPage() {
           </TableBody>
         </Table>
       </div>
-    </div>
+    </Page>
   )
 }
 

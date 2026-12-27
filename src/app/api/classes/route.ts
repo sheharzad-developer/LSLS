@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
+import { PUBLIC_USER } from "@/lib/access"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { z } from "zod"
@@ -15,18 +16,24 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
+    // Everyone else only needs the names, to fill a drop-down list.
+    if (session.user.role !== "ADMIN") {
+      const classNames = await prisma.class.findMany({ select: { id: true, name: true } })
+      return NextResponse.json(classNames)
+    }
+
     const classes = await prisma.class.findMany({
       include: {
         students: {
           include: {
-            user: true,
+            user: { select: PUBLIC_USER },
           },
         },
         teachers: {
           include: {
             teacher: {
               include: {
-                user: true,
+                user: { select: PUBLIC_USER },
               },
             },
           },

@@ -9,7 +9,7 @@ const Table = React.forwardRef<
   <div className="relative w-full overflow-auto">
     <table
       ref={ref}
-      className={cn("w-full caption-bottom text-sm", className)}
+      className={cn("table-stack w-full caption-bottom text-base", className)}
       {...props}
     />
   </div>
@@ -73,7 +73,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0",
+      "h-11 whitespace-nowrap px-3 text-left align-middle text-sm font-semibold text-muted-foreground first:pl-0 last:pr-0 [&:has([role=checkbox])]:pr-0",
       className
     )}
     {...props}
@@ -83,11 +83,15 @@ TableHead.displayName = "TableHead"
 
 const TableCell = React.forwardRef<
   HTMLTableCellElement,
-  React.TdHTMLAttributes<HTMLTableCellElement>
->(({ className, ...props }, ref) => (
+  React.TdHTMLAttributes<HTMLTableCellElement> & {
+    /** Shown before the value on phones, where the column headings are hidden. */
+    label?: string
+  }
+>(({ className, label, ...props }, ref) => (
   <td
     ref={ref}
-    className={cn("p-4 align-middle [&:has([role=checkbox])]:pr-0", className)}
+    data-label={label}
+    className={cn("px-3 py-3 align-middle first:pl-0 last:pr-0 [&:has([role=checkbox])]:pr-0", className)}
     {...props}
   />
 ))

@@ -1,20 +1,15 @@
-import { redirect } from "next/navigation"
 import { getServerSession } from "next-auth"
+import { redirect } from "next/navigation"
+import { FrontDoor } from "@/components/front-door"
+import { SignInForm } from "@/components/sign-in-form"
 import { authOptions } from "@/lib/auth"
-import LandingPage from "@/components/landing-page"
 
 export default async function Home() {
-  try {
-    const session = await getServerSession(authOptions)
-
-    if (session?.user?.role) {
-      redirect(`/${session.user.role.toLowerCase()}`)
-    }
-
-    return <LandingPage />
-  } catch (error) {
-    console.error("Home page error:", error)
-    return <LandingPage />
-  }
+  const session = await getServerSession(authOptions).catch(() => null)
+  if (session?.user?.role) redirect(`/${session.user.role.toLowerCase()}`)
+  return (
+    <FrontDoor>
+      <SignInForm />
+    </FrontDoor>
+  )
 }
-

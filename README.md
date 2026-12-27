@@ -187,6 +187,7 @@ Students are linked to a parent by email, never by name, because two parents can
 
 - Run `npm run dev` for development
 - Run `npm run build` for production build
+- Deploying never changes the database. After editing `prisma/schema.prisma`, run `npm run db:push` yourself with the live `DATABASE_URL`, and read any data loss warning before accepting it
 - Run `npm run db:studio` to open Prisma Studio
 - Run `npm run lint` to check for linting errors
 

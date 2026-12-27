@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import Link from "next/link"
+import { DemoLogins } from "@/components/demo-logins"
 
 export default function LoginPage() {
   const router = useRouter()
@@ -137,6 +138,8 @@ export default function LoginPage() {
             </div>
           </form>
           
+          <DemoLogins />
+
           {/* Credential Hints */}
           <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-md">
             <p className="text-xs font-semibold text-blue-900 mb-2">Credential Hints:</p>

@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label"
 import { signIn } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { GraduationCap, Users, UserCircle } from "lucide-react"
+import { DemoLogins } from "@/components/demo-logins"
 
 type Role = "TEACHER" | "STUDENT" | "PARENT" | null
 
@@ -127,6 +128,8 @@ export default function LandingPage() {
               </div>
             </form>
             
+            <DemoLogins />
+
             {/* Credential Hints */}
             <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-md">
               <p className="text-xs font-semibold text-blue-900 mb-2">Credential Hints:</p>
@@ -217,6 +220,10 @@ export default function LandingPage() {
               <Button className="w-full" variant="outline">Login</Button>
             </CardContent>
           </Card>
+        </div>
+
+        <div className="mx-auto max-w-md">
+          <DemoLogins />
         </div>
       </div>
     </div>
